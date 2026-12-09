@@ -24,4 +24,8 @@ public class CanteenMenuItem {
     private String dish;
 
     private String note;
+
+    /** Owning establishment; null for shared records created before per-school scoping. */
+    @Column(name = "school_id")
+    private String schoolId;
 }

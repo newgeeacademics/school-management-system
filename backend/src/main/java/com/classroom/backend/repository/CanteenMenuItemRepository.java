@@ -11,4 +11,5 @@ import java.util.List;
 public interface CanteenMenuItemRepository extends JpaRepository<CanteenMenuItem, String> {
     List<CanteenMenuItem> findByDay(String day);
     List<CanteenMenuItem> findByMealType(MealType mealType);
+    List<CanteenMenuItem> findBySchoolIdOrSchoolIdIsNull(String schoolId);
 }

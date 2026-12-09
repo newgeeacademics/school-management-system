@@ -10,4 +10,5 @@ import java.util.List;
 public interface CourseRepository extends JpaRepository<Course, String> {
     List<Course> findByMatiereId(String matiereId);
     List<Course> findByLevel(String level);
+    List<Course> findBySchoolIdOrSchoolIdIsNull(String schoolId);
 }

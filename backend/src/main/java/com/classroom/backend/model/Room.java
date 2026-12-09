@@ -19,4 +19,8 @@ public class Room {
     private String type;
 
     private Integer capacity;
+
+    /** Owning establishment; null for shared records created before per-school scoping. */
+    @Column(name = "school_id")
+    private String schoolId;
 }

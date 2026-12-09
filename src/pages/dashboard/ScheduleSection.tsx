@@ -13,6 +13,7 @@ import type {
   ScheduleItem,
 } from './dashboardTypes';
 import { ScheduleSlotCreateWizard, type ScheduleSlotCreatePayload } from './ScheduleSlotCreateWizard';
+import { EntityDeleteButton } from '@/components/dashboard/EntityCrudActions';
 
 type ScheduleSectionProps = {
   classes: ClassItem[];
@@ -25,6 +26,8 @@ type ScheduleSectionProps = {
   dayOptions: string[];
   timeSlotOptions: string[];
   readOnly?: boolean;
+  /** Admins only: shows a delete control on each slot (never printed). */
+  onDeleteSlot?: (id: string) => void | Promise<void>;
 };
 
 function ScheduleTimetableTable({
@@ -32,11 +35,13 @@ function ScheduleTimetableTable({
   dayOptions,
   timeRows,
   getCourseName,
+  onDeleteSlot,
 }: {
   slotsForClass: ScheduleItem[];
   dayOptions: string[];
   timeRows: string[];
   getCourseName: (id?: string) => string;
+  onDeleteSlot?: (id: string) => void | Promise<void>;
 }) {
   return (
     <table>
@@ -70,9 +75,20 @@ function ScheduleTimetableTable({
                 >
                   {cellSlot ? (
                     <div className='space-y-0.5'>
-                      <p className='font-medium text-foreground'>
-                        {getCourseName(cellSlot.courseId)}
-                      </p>
+                      <div className='flex items-start justify-between gap-1'>
+                        <p className='font-medium text-foreground'>
+                          {getCourseName(cellSlot.courseId)}
+                        </p>
+                        {onDeleteSlot ? (
+                          <EntityDeleteButton
+                            compact
+                            className='no-print -mr-1 -mt-0.5'
+                            label={`Supprimer le créneau ${getCourseName(cellSlot.courseId)}`}
+                            confirmMessage={`Supprimer le créneau « ${getCourseName(cellSlot.courseId)} » du ${cellSlot.day} (${cellSlot.time}) ?`}
+                            onDelete={() => onDeleteSlot(cellSlot.id)}
+                          />
+                        ) : null}
+                      </div>
                       {cellSlot.room ? (
                         <p className='text-xs text-muted-foreground'>
                           Salle : {cellSlot.room}
@@ -103,6 +119,7 @@ export const ScheduleSection: React.FC<ScheduleSectionProps> = ({
   dayOptions,
   timeSlotOptions,
   readOnly = false,
+  onDeleteSlot,
 }) => {
   const timeRows = React.useMemo(
     () => collectScheduleTimeRows(schedule, timeSlotOptions),
@@ -187,6 +204,14 @@ export const ScheduleSection: React.FC<ScheduleSectionProps> = ({
                         {slot.room ? (
                           <p className='text-xs text-muted-foreground'>Salle : {slot.room}</p>
                         ) : null}
+                        {onDeleteSlot ? (
+                          <div className='mt-2'>
+                            <EntityDeleteButton
+                              confirmMessage={`Supprimer le créneau « ${getCourseName(slot.courseId)} » du ${slot.day} (${slot.time}) ?`}
+                              onDelete={() => onDeleteSlot(slot.id)}
+                            />
+                          </div>
+                        ) : null}
                       </div>
                     ))}
                   </div>
@@ -197,6 +222,7 @@ export const ScheduleSection: React.FC<ScheduleSectionProps> = ({
                       dayOptions={dayOptions}
                       timeRows={timeRows}
                       getCourseName={getCourseName}
+                      onDeleteSlot={onDeleteSlot}
                     />
                   </div>
                 </div>

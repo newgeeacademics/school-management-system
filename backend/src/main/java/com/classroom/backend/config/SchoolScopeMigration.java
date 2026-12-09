@@ -116,6 +116,38 @@ public class SchoolScopeMigration {
         }
     }
 
+    /**
+     * Courses, rooms, calendar events and canteen menus were not tied to a school, so every school
+     * saw (and could delete) the others'. A course takes its school from its subject or from the
+     * classes it is timetabled for; anything else only when the database holds a single school.
+     * Rows still unassigned stay shared and read-only (see SchoolContextService#assertEditable).
+     */
+    @EventListener(ApplicationReadyEvent.class)
+    public void backfillTimetableSchoolIds() {
+        try {
+            int bySubject = jdbcTemplate.update(
+                    "UPDATE courses SET school_id = (SELECT m.school_id FROM matieres m WHERE m.id = courses.matiere_id) "
+                            + "WHERE school_id IS NULL AND matiere_id IS NOT NULL");
+            int bySlots = jdbcTemplate.update(
+                    "UPDATE courses SET school_id = (SELECT MIN(c.school_id) FROM schedule_items si "
+                            + "JOIN classes c ON c.id = si.class_id WHERE si.course_id = courses.id) "
+                            // Only when every class the course is timetabled for belongs to the same school.
+                            + "WHERE school_id IS NULL AND (SELECT COUNT(DISTINCT c.school_id) FROM schedule_items si "
+                            + "JOIN classes c ON c.id = si.class_id WHERE si.course_id = courses.id) = 1");
+            List<String> schoolIds = jdbcTemplate.queryForList("SELECT id FROM schools", String.class);
+            if (schoolIds.size() == 1) {
+                for (String table : List.of("courses", "rooms", "calendar_events", "canteen_menu_items")) {
+                    jdbcTemplate.update("UPDATE " + table + " SET school_id = ? WHERE school_id IS NULL", schoolIds.get(0));
+                }
+            }
+            if (bySubject + bySlots > 0) {
+                log.info("Assigned a school to {} course(s)", bySubject + bySlots);
+            }
+        } catch (Exception e) {
+            log.warn("Could not backfill school_id on courses/rooms/events/menus: {}", e.getMessage());
+        }
+    }
+
     @EventListener(ApplicationReadyEvent.class)
     public void backfillLegacySchoolIds() {
         try {

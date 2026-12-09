@@ -4,6 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 
 import type { Course, Matiere } from './dashboardTypes';
 import { CourseCreateWizard, type CourseCreatePayload } from './CourseCreateWizard';
+import { EntityDeleteButton } from '@/components/dashboard/EntityCrudActions';
 
 type CoursesSectionProps = {
   courses: Course[];
@@ -12,6 +13,8 @@ type CoursesSectionProps = {
   readOnly?: boolean;
   matieres: Matiere[];
   getMatiereName: (id: string) => string;
+  /** Admins only: shows a delete button on each course. */
+  onDeleteCourse?: (id: string) => void | Promise<void>;
 };
 
 export const CoursesSection: React.FC<CoursesSectionProps> = ({
@@ -21,6 +24,7 @@ export const CoursesSection: React.FC<CoursesSectionProps> = ({
   readOnly = false,
   matieres,
   getMatiereName,
+  onDeleteCourse,
 }) => {
   return (
     <section className='space-y-5'>
@@ -56,6 +60,14 @@ export const CoursesSection: React.FC<CoursesSectionProps> = ({
                 <div key={course.id} className='dashboard-entity-card'>
                   <p className='text-sm font-medium'>{course.name}</p>
                   <p className='text-xs text-muted-foreground'>Niveau : {course.level}</p>
+                  {onDeleteCourse ? (
+                    <div className='mt-2'>
+                      <EntityDeleteButton
+                        confirmMessage={`Supprimer le cours « ${course.name} » ?\n\nSes créneaux d’emploi du temps, ses évaluations et leurs notes seront supprimés.`}
+                        onDelete={() => onDeleteCourse(course.id)}
+                      />
+                    </div>
+                  ) : null}
                 </div>
               ))}
             </div>

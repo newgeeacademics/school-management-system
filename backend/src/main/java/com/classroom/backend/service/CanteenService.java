@@ -13,24 +13,33 @@ import java.util.List;
 @RequiredArgsConstructor
 public class CanteenService {
 
+    private static final String NOT_FOUND = "Plat introuvable.";
+
     private final CanteenMenuItemRepository canteenMenuItemRepository;
+    private final SchoolContextService schoolContextService;
 
     public List<CanteenMenuItem> findAll() {
-        return canteenMenuItemRepository.findAll();
+        return schoolContextService.ownOrShared(
+                canteenMenuItemRepository::findBySchoolIdOrSchoolIdIsNull, canteenMenuItemRepository::findAll);
     }
 
     public CanteenMenuItem findById(String id) {
-        return canteenMenuItemRepository.findById(id)
+        CanteenMenuItem item = canteenMenuItemRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Canteen menu item not found: " + id));
+        schoolContextService.assertVisible(item.getSchoolId(), NOT_FOUND);
+        return item;
     }
 
     public List<CanteenMenuItem> findByDay(String day) {
-        return canteenMenuItemRepository.findByDay(day);
+        return canteenMenuItemRepository.findByDay(day).stream()
+                .filter(item -> schoolContextService.isVisible(item.getSchoolId()))
+                .toList();
     }
 
     @Transactional
     public CanteenMenuItem create(CanteenMenuItemRequest request) {
         CanteenMenuItem item = CanteenMenuItem.builder()
+                .schoolId(schoolContextService.requireUserSchoolId())
                 .day(request.getDay())
                 .mealType(request.getMealType())
                 .dish(request.getDish())
@@ -42,6 +51,7 @@ public class CanteenService {
     @Transactional
     public CanteenMenuItem update(String id, CanteenMenuItemRequest request) {
         CanteenMenuItem item = findById(id);
+        schoolContextService.assertEditable(item.getSchoolId(), NOT_FOUND);
         item.setDay(request.getDay());
         item.setMealType(request.getMealType());
         item.setDish(request.getDish());
@@ -51,6 +61,7 @@ public class CanteenService {
 
     @Transactional
     public void delete(String id) {
+        schoolContextService.assertEditable(findById(id).getSchoolId(), NOT_FOUND);
         canteenMenuItemRepository.deleteById(id);
     }
 }

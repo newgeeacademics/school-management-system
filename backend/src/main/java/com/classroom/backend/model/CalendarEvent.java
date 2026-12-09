@@ -25,4 +25,8 @@ public class CalendarEvent {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private EventType type;
+
+    /** Owning establishment; null for shared records created before per-school scoping. */
+    @Column(name = "school_id")
+    private String schoolId;
 }

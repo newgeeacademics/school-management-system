@@ -64,7 +64,9 @@ public class PortalNotificationService {
                             .build()));
         }
 
+        Set<String> schoolIds = PortalService.portalSchoolIds(scope.user(), scope.classes(), scope.students());
         calendarEventRepository.findAll().stream()
+                .filter(e -> PortalService.inSchools(e.getSchoolId(), schoolIds))
                 .forEach(e -> items.add(PortalNotificationDto.builder()
                         .id("event-" + e.getId())
                         .type("EVENT")

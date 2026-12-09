@@ -13,24 +13,33 @@ import java.util.List;
 @RequiredArgsConstructor
 public class CalendarEventService {
 
+    private static final String NOT_FOUND = "Évènement introuvable.";
+
     private final CalendarEventRepository calendarEventRepository;
+    private final SchoolContextService schoolContextService;
 
     public List<CalendarEvent> findAll() {
-        return calendarEventRepository.findAll();
+        return schoolContextService.ownOrShared(
+                calendarEventRepository::findBySchoolIdOrSchoolIdIsNull, calendarEventRepository::findAll);
     }
 
     public CalendarEvent findById(String id) {
-        return calendarEventRepository.findById(id)
+        CalendarEvent item = calendarEventRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Calendar event not found: " + id));
+        schoolContextService.assertVisible(item.getSchoolId(), NOT_FOUND);
+        return item;
     }
 
     public List<CalendarEvent> findByDate(String date) {
-        return calendarEventRepository.findByDate(date);
+        return calendarEventRepository.findByDate(date).stream()
+                .filter(item -> schoolContextService.isVisible(item.getSchoolId()))
+                .toList();
     }
 
     @Transactional
     public CalendarEvent create(CalendarEventRequest request) {
         CalendarEvent event = CalendarEvent.builder()
+                .schoolId(schoolContextService.requireUserSchoolId())
                 .label(request.getLabel())
                 .date(request.getDate())
                 .time(request.getTime())
@@ -43,6 +52,7 @@ public class CalendarEventService {
     @Transactional
     public CalendarEvent update(String id, CalendarEventRequest request) {
         CalendarEvent event = findById(id);
+        schoolContextService.assertEditable(event.getSchoolId(), NOT_FOUND);
         event.setLabel(request.getLabel());
         event.setDate(request.getDate());
         event.setTime(request.getTime());
@@ -53,6 +63,7 @@ public class CalendarEventService {
 
     @Transactional
     public void delete(String id) {
+        schoolContextService.assertEditable(findById(id).getSchoolId(), NOT_FOUND);
         calendarEventRepository.deleteById(id);
     }
 }

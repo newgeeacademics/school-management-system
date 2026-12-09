@@ -366,7 +366,10 @@ public class PortalGradeService {
         if (clazz == null) {
             return List.of();
         }
+        String schoolId = clazz.getSchoolId();
         return matchCoursesForClassLevel(clazz.getLevel()).stream()
+                // The class's school's courses, plus shared ones created before per-school scoping.
+                .filter(c -> c.getSchoolId() == null || c.getSchoolId().equals(schoolId))
                 .sorted(Comparator.comparing(this::resolveCourseName, String.CASE_INSENSITIVE_ORDER))
                 .toList();
     }

@@ -53,11 +53,31 @@ public class PortalService {
                 .students(students.stream().map(s -> toStudentDto(s, classNames)).toList())
                 .schedule(schedule)
                 .grades(filterGrades(studentIds))
-                .canteen(canteenMenuItemRepository.findAll().stream().map(this::toCanteenDto).toList())
+                .canteen(canteenMenuItemRepository.findAll().stream()
+                        .filter(item -> inSchools(item.getSchoolId(), portalSchoolIds(user, classes, students)))
+                        .map(this::toCanteenDto).toList())
                 .transport(filterTransport(studentIds))
-                .events(calendarEventRepository.findAll().stream().map(this::toEventDto).toList())
+                .events(calendarEventRepository.findAll().stream()
+                        .filter(event -> inSchools(event.getSchoolId(), portalSchoolIds(user, classes, students)))
+                        .map(this::toEventDto).toList())
                 .schools(resolveSchoolsForPortal(scopedTeacher, classes, students))
                 .build();
+    }
+
+    /** Schools the portal user belongs to: their account's, their classes' and their children's. */
+    static Set<String> portalSchoolIds(AppUser user, List<ClassItem> classes, List<Student> students) {
+        Set<String> ids = new LinkedHashSet<>();
+        if (user.getSchoolId() != null && !user.getSchoolId().isBlank()) {
+            ids.add(user.getSchoolId());
+        }
+        classes.stream().map(ClassItem::getSchoolId).filter(id -> id != null && !id.isBlank()).forEach(ids::add);
+        students.stream().map(Student::getSchoolId).filter(id -> id != null && !id.isBlank()).forEach(ids::add);
+        return ids;
+    }
+
+    /** Shared legacy records (no school) stay visible to everyone. */
+    static boolean inSchools(String schoolId, Set<String> schoolIds) {
+        return schoolId == null || schoolId.isBlank() || schoolIds.contains(schoolId);
     }
 
     private List<PortalSchoolDto> resolveSchoolsForPortal(
