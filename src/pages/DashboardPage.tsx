@@ -41,6 +41,12 @@ import {
   createDriverOnBackend,
   createUserOnBackend,
   deleteAnnouncementOnBackend,
+  deleteCanteenItemOnBackend,
+  deleteCourseOnBackend,
+  deleteEventOnBackend,
+  deleteMatiereOnBackend,
+  deleteRoomOnBackend,
+  deleteScheduleSlotOnBackend,
   fetchLatestSchoolFromBackend,
   fetchCommunicationStatusOnBackend,
   sendParentMessageOnBackend,
@@ -1581,6 +1587,58 @@ export const DashboardPage: React.FC = () => {
     }
   };
 
+  /** Deletes on the server, then updates the screen; the toast says what happened. */
+  const deleteThen = async (remove: () => Promise<void>, update: () => void, done: string) => {
+    try {
+      if (!requireBackend()) return;
+      await remove();
+      update();
+      toast.success(done);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Erreur');
+    }
+  };
+
+  const handleDeleteMatiere = (id: string) =>
+    deleteThen(
+      () => deleteMatiereOnBackend(id),
+      () => {
+        setMatieres((prev) => prev.filter((m) => m.id !== id));
+        setCourses((prev) => prev.map((c) => (c.matiereId === id ? { ...c, matiereId: undefined } : c)));
+      },
+      'Matière supprimée'
+    );
+
+  const handleDeleteCourse = (id: string) =>
+    deleteThen(
+      () => deleteCourseOnBackend(id),
+      () => {
+        setCourses((prev) => prev.filter((c) => c.id !== id));
+        setSchedule((prev) => prev.filter((slot) => slot.courseId !== id));
+      },
+      'Cours supprimé'
+    );
+
+  const handleDeleteRoom = (id: string) =>
+    deleteThen(() => deleteRoomOnBackend(id), () => setRooms((prev) => prev.filter((r) => r.id !== id)), 'Salle supprimée');
+
+  const handleDeleteEvent = (id: string) =>
+    deleteThen(() => deleteEventOnBackend(id), () => setEvents((prev) => prev.filter((e) => e.id !== id)), 'Évènement supprimé');
+
+  const handleDeleteScheduleSlot = (id: string) =>
+    deleteThen(
+      () => deleteScheduleSlotOnBackend(id),
+      () => setSchedule((prev) => prev.filter((slot) => slot.id !== id)),
+      'Créneau supprimé'
+    );
+
+  const handleDeleteCanteenItem = (id: string) =>
+    deleteThen(
+      () => deleteCanteenItemOnBackend(id),
+      () => setCanteenMenuItems((prev) => prev.filter((item) => item.id !== id)),
+      'Plat supprimé'
+    );
+
   const handleCreateCourse = async (payload: CourseCreatePayload) => {
     if (!payload.matiereId) return;
     if (!requireBackend()) return;
@@ -2062,6 +2120,7 @@ export const DashboardPage: React.FC = () => {
               matieres={matieres}
               getMatiereName={getMatiereName}
               readOnly={role === 'student'}
+              onDeleteCourse={role === 'admin' ? handleDeleteCourse : undefined}
             />
           )}
 
@@ -2070,6 +2129,7 @@ export const DashboardPage: React.FC = () => {
               matieres={matieres}
               onCreateMatiere={handleCreateMatiere}
               readOnly={role !== 'admin' && role !== 'staff'}
+              onDeleteMatiere={role === 'admin' ? handleDeleteMatiere : undefined}
             />
           )}
 
@@ -2078,6 +2138,7 @@ export const DashboardPage: React.FC = () => {
               rooms={rooms}
               onCreateRoom={handleCreateRoom}
               roomTypeOptions={ROOM_TYPE_OPTIONS}
+              onDeleteRoom={role === 'admin' ? handleDeleteRoom : undefined}
             />
           )}
 
@@ -2095,6 +2156,7 @@ export const DashboardPage: React.FC = () => {
               eventTimePresets={EVENT_TIME_PRESETS}
               eventLocationPresets={EVENT_LOCATION_PRESETS}
               readOnly={role === 'parent' || role === 'student'}
+              onDeleteEvent={role === 'admin' ? handleDeleteEvent : undefined}
             />
           )}
 
@@ -2169,6 +2231,7 @@ export const DashboardPage: React.FC = () => {
               dayOptions={DAY_OPTIONS}
               timeSlotOptions={TIME_SLOT_OPTIONS}
               readOnly={role === 'parent' || role === 'student'}
+              onDeleteSlot={role === 'admin' ? handleDeleteScheduleSlot : undefined}
             />
           )}
 
@@ -2178,6 +2241,7 @@ export const DashboardPage: React.FC = () => {
               onCreateItem={handleCreateCanteenItem}
               dayOptions={DAY_OPTIONS}
               readOnly={role === 'student'}
+              onDeleteItem={role === 'admin' ? handleDeleteCanteenItem : undefined}
             />
           )}
 

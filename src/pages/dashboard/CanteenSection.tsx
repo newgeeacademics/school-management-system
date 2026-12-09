@@ -4,6 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 
 import type { CanteenMenuItem } from './dashboardTypes';
 import { CanteenCreateWizard, type CanteenCreatePayload } from './CanteenCreateWizard';
+import { EntityDeleteButton } from '@/components/dashboard/EntityCrudActions';
 
 const MEAL_TYPE_OPTIONS: CanteenMenuItem['mealType'][] = ['Déjeuner', 'Dîner', 'Goûter'];
 
@@ -20,6 +21,8 @@ type CanteenSectionProps = {
   onCreateItem: (payload: CanteenCreatePayload) => Promise<void>;
   dayOptions: string[];
   readOnly?: boolean;
+  /** Admins only: shows a delete control on each dish. */
+  onDeleteItem?: (id: string) => void | Promise<void>;
 };
 
 export const CanteenSection: React.FC<CanteenSectionProps> = ({
@@ -27,6 +30,7 @@ export const CanteenSection: React.FC<CanteenSectionProps> = ({
   onCreateItem,
   dayOptions,
   readOnly = false,
+  onDeleteItem,
 }) => {
   return (
     <section className='space-y-5'>
@@ -97,10 +101,20 @@ export const CanteenSection: React.FC<CanteenSectionProps> = ({
                           <div key={mealType} className='mb-1.5 last:mb-0'>
                             <p className='text-xs text-muted-foreground'>{mealType}</p>
                             {cellItems.map((item) => (
-                              <p key={item.id} className='text-xs font-medium text-foreground'>
-                                {item.dish}
-                                {item.note ? ` · ${item.note}` : ''}
-                              </p>
+                              <div key={item.id} className='flex items-center justify-between gap-1'>
+                                <p className='text-xs font-medium text-foreground'>
+                                  {item.dish}
+                                  {item.note ? ` · ${item.note}` : ''}
+                                </p>
+                                {onDeleteItem ? (
+                                  <EntityDeleteButton
+                                    compact
+                                    label={`Supprimer le plat « ${item.dish} »`}
+                                    confirmMessage={`Supprimer le plat « ${item.dish} » (${item.day}, ${item.mealType}) ?`}
+                                    onDelete={() => onDeleteItem(item.id)}
+                                  />
+                                ) : null}
+                              </div>
                             ))}
                           </div>
                         );
@@ -145,9 +159,20 @@ export const CanteenSection: React.FC<CanteenSectionProps> = ({
                                 <div className='space-y-0.5'>
                                   {cellItems.map((item) => (
                                     <div key={item.id}>
-                                      <p className='font-medium text-foreground'>
-                                        {item.dish}
-                                      </p>
+                                      <div className='flex items-start justify-between gap-1'>
+                                        <p className='font-medium text-foreground'>
+                                          {item.dish}
+                                        </p>
+                                        {onDeleteItem ? (
+                                          <EntityDeleteButton
+                                            compact
+                                            className='-mr-1 -mt-0.5'
+                                            label={`Supprimer le plat « ${item.dish} »`}
+                                            confirmMessage={`Supprimer le plat « ${item.dish} » (${item.day}, ${item.mealType}) ?`}
+                                            onDelete={() => onDeleteItem(item.id)}
+                                          />
+                                        ) : null}
+                                      </div>
                                       {item.note && (
                                         <p className='text-xs text-muted-foreground'>
                                           {item.note}
