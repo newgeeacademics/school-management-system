@@ -23,6 +23,7 @@ import type {
   Room,
   SetStateAction,
 } from './dashboardTypes';
+import { EntityDeleteButton } from '@/components/dashboard/EntityCrudActions';
 
 type CalendarSectionProps = {
   rooms: Room[];
@@ -37,6 +38,8 @@ type CalendarSectionProps = {
   eventTimePresets: string[];
   eventLocationPresets: string[];
   readOnly?: boolean;
+  /** Admins only: shows a delete button on each event. */
+  onDeleteEvent?: (id: string) => void | Promise<void>;
 };
 
 export const CalendarSection: React.FC<CalendarSectionProps> = ({
@@ -49,6 +52,7 @@ export const CalendarSection: React.FC<CalendarSectionProps> = ({
   setEventLocationPreset,
   eventLocationPresets,
   readOnly = false,
+  onDeleteEvent,
 }) => {
   return (
     <section className='space-y-5'>
@@ -240,6 +244,14 @@ export const CalendarSection: React.FC<CalendarSectionProps> = ({
                 <Badge variant='outline' className='mt-1 text-[10px]'>
                   {event.type}
                 </Badge>
+                {onDeleteEvent ? (
+                  <div className='mt-2'>
+                    <EntityDeleteButton
+                      confirmMessage={`Supprimer l’évènement « ${event.label} » ?`}
+                      onDelete={() => onDeleteEvent(event.id)}
+                    />
+                  </div>
+                ) : null}
               </div>
             ))
           )}

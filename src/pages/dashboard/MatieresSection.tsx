@@ -4,17 +4,21 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 
 import type { Matiere } from './dashboardTypes';
 import { MatiereCreateWizard, type MatiereCreatePayload } from './MatiereCreateWizard';
+import { EntityDeleteButton } from '@/components/dashboard/EntityCrudActions';
 
 type MatieresSectionProps = {
   matieres: Matiere[];
   onCreateMatiere: (payload: MatiereCreatePayload) => Promise<void>;
   readOnly?: boolean;
+  /** Admins only: shows a delete control on each subject. */
+  onDeleteMatiere?: (id: string) => void | Promise<void>;
 };
 
 export const MatieresSection: React.FC<MatieresSectionProps> = ({
   matieres,
   onCreateMatiere,
   readOnly = false,
+  onDeleteMatiere,
 }) => {
   return (
     <section className='space-y-5'>
@@ -49,9 +53,19 @@ export const MatieresSection: React.FC<MatieresSectionProps> = ({
               {matieres.map((m) => (
                 <span
                   key={m.id}
-                  className='rounded-full border border-border/80 px-3 py-1 text-sm font-medium'
+                  className='inline-flex items-center gap-1 rounded-full border border-border/80 py-1 pl-3 pr-1 text-sm font-medium'
                 >
                   {m.name}
+                  {onDeleteMatiere ? (
+                    <EntityDeleteButton
+                      compact
+                      label={`Supprimer la matière « ${m.name} »`}
+                      confirmMessage={`Supprimer la matière « ${m.name} » ?\n\nLes cours qui l’utilisent sont conservés, sans matière.`}
+                      onDelete={() => onDeleteMatiere(m.id)}
+                    />
+                  ) : (
+                    <span className='pr-2' />
+                  )}
                 </span>
               ))}
             </div>
