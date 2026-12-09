@@ -279,7 +279,9 @@ export const StudentsSection: React.FC<StudentsSectionProps> = ({
                           <EntityCrudActions
                             onEdit={() => startEdit(student)}
                             onDelete={() => {
-                              if (confirm(`Supprimer l'élève « ${student.name} » ?`)) {
+                              if (confirm(
+                                  `Supprimer l'élève « ${student.name} » ?\n\nSes notes et ses présences seront supprimées, et il sera retiré des trajets de transport. Le parent reste enregistré.`
+                                )) {
                                 void Promise.resolve(onDeleteStudent(student.id));
                               }
                             }}

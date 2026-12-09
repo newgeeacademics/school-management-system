@@ -21,6 +21,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class StudentService {
 
+    private final DependentRecordsService dependentRecordsService;
     private final StudentRepository studentRepository;
     private final ClassItemRepository classItemRepository;
     private final PortalAccountService portalAccountService;
@@ -171,6 +172,7 @@ public class StudentService {
     public void delete(String id) {
         Student student = findById(id);
         AppUser linked = student.getAppUser();
+        dependentRecordsService.releaseStudent(student.getId());
         studentRepository.delete(student);
         portalAccountService.deleteLinkedAccount(linked);
     }

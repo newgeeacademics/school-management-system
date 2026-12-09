@@ -15,6 +15,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class CourseService {
 
+    private final DependentRecordsService dependentRecordsService;
     private final CourseRepository courseRepository;
     private final MatiereRepository matiereRepository;
 
@@ -71,6 +72,7 @@ public class CourseService {
 
     @Transactional
     public void delete(String id) {
+        dependentRecordsService.releaseCourse(id);
         courseRepository.deleteById(id);
     }
 }
