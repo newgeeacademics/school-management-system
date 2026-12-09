@@ -31,6 +31,7 @@ public class MatiereService {
             "Aucun établissement associé à ce compte. Connectez-vous avec un compte de l'établissement.";
     static final String ALREADY_EXISTS = "Cette matière existe déjà dans votre établissement.";
 
+    private final com.classroom.backend.repository.CourseRepository courseRepository;
     private final MatiereRepository matiereRepository;
     private final SchoolContextService schoolContextService;
     private final RoleAccessService roleAccessService;
@@ -79,9 +80,17 @@ public class MatiereService {
     @Transactional
     public void delete(String id) {
         Matiere matiere = findById(id);
-        if (matiere.getSchoolId() != null) {
-            schoolContextService.assertSchoolAccess(matiere.getSchoolId());
+        if (matiere.getSchoolId() == null) {
+            // Shared legacy subject: deleting it would remove it for every school.
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "Cette matière est partagée entre établissements : elle ne peut pas être supprimée.");
         }
+        schoolContextService.assertSchoolAccess(matiere.getSchoolId());
+        // Courses keep existing (with their grades); they just lose the subject link.
+        courseRepository.findByMatiereId(id).forEach(course -> {
+            course.setMatiere(null);
+            courseRepository.save(course);
+        });
         matiereRepository.deleteById(id);
     }
 

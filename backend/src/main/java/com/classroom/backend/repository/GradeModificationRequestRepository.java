@@ -20,4 +20,8 @@ public interface GradeModificationRequestRepository extends JpaRepository<GradeM
 
     Optional<GradeModificationRequest> findByEvaluation_IdAndStudent_IdAndStatus(
             String evaluationId, String studentId, GradeModificationStatus status);
+
+    List<GradeModificationRequest> findByStudent_Id(String studentId);
+
+    List<GradeModificationRequest> findByEvaluation_IdIn(List<String> evaluationIds);
 }

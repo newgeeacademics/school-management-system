@@ -16,6 +16,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class ClassService {
 
+    private final DependentRecordsService dependentRecordsService;
     private final ClassItemRepository classItemRepository;
     private final TeacherRepository teacherRepository;
     private final SchoolContextService schoolContextService;
@@ -99,6 +100,7 @@ public class ClassService {
     @Transactional
     public void delete(String id) {
         findById(id);
+        dependentRecordsService.releaseClass(id);
         classItemRepository.deleteById(id);
     }
 }

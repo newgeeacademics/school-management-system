@@ -213,7 +213,9 @@ export const ClassesSection: React.FC<ClassesSectionProps> = ({
                   <EntityCrudActions
                     onEdit={() => startEdit(classe)}
                     onDelete={() => {
-                      if (confirm(`Supprimer la classe « ${classe.name} » ?`)) {
+                      if (confirm(
+                          `Supprimer la classe « ${classe.name} » ?\n\nSes élèves restent inscrits mais sans classe. Son emploi du temps, ses devoirs, ses notes et ses présences seront supprimés.`
+                        )) {
                         void Promise.resolve(onDeleteClass(classe.id));
                       }
                     }}
