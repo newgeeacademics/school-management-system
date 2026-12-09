@@ -1360,6 +1360,30 @@ export async function deleteAnnouncementOnBackend(id: string) {
   await adminApiFetch(`/api/announcements/${id}`, { method: 'DELETE' });
 }
 
+export async function deleteMatiereOnBackend(id: string) {
+  await adminApiFetch(`/api/matieres/${id}`, { method: 'DELETE' });
+}
+
+export async function deleteCourseOnBackend(id: string) {
+  await adminApiFetch(`/api/courses/${id}`, { method: 'DELETE' });
+}
+
+export async function deleteRoomOnBackend(id: string) {
+  await adminApiFetch(`/api/rooms/${id}`, { method: 'DELETE' });
+}
+
+export async function deleteEventOnBackend(id: string) {
+  await adminApiFetch(`/api/calendar/${id}`, { method: 'DELETE' });
+}
+
+export async function deleteScheduleSlotOnBackend(id: string) {
+  await adminApiFetch(`/api/schedule/${id}`, { method: 'DELETE' });
+}
+
+export async function deleteCanteenItemOnBackend(id: string) {
+  await adminApiFetch(`/api/canteen/${id}`, { method: 'DELETE' });
+}
+
 export type AppModule = 'ADMIN_CONSOLE' | 'FAMILY_PORTAL' | 'FINANCE_OFFICE';
 export type AccessLevel = 'NONE' | 'READ' | 'WRITE';
 

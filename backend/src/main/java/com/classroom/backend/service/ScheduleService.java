@@ -19,36 +19,44 @@ import java.util.List;
 @RequiredArgsConstructor
 public class ScheduleService {
 
+    private static final String NOT_FOUND = "Créneau introuvable.";
+    private static final String CLASS_NOT_FOUND = "Classe introuvable.";
+
     private final ScheduleItemRepository scheduleItemRepository;
     private final ClassItemRepository classItemRepository;
     private final CourseRepository courseRepository;
     private final TeacherRepository teacherRepository;
+    private final SchoolContextService schoolContextService;
 
     public List<ScheduleItem> findAll() {
-        return scheduleItemRepository.findAll();
+        // A slot belongs to the school of its class.
+        return schoolContextService.getCurrentUserSchoolId()
+                .map(scheduleItemRepository::findByClassItem_SchoolId)
+                .orElseGet(scheduleItemRepository::findAll);
     }
 
     public ScheduleItem findById(String id) {
-        return scheduleItemRepository.findById(id)
+        ScheduleItem item = scheduleItemRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Schedule item not found: " + id));
+        schoolContextService.assertVisible(schoolOf(item), NOT_FOUND);
+        return item;
     }
 
     public List<ScheduleItem> findByClassId(String classId) {
-        return scheduleItemRepository.findByClassItemId(classId);
+        return visibleOnly(scheduleItemRepository.findByClassItemId(classId));
     }
 
     public List<ScheduleItem> findByDay(String day) {
-        return scheduleItemRepository.findByDay(day);
+        return visibleOnly(scheduleItemRepository.findByDay(day));
     }
 
     @Transactional
     public ScheduleItem create(ScheduleItemRequest request) {
-        ClassItem classItem = classItemRepository.findById(request.getClassId())
-                .orElseThrow(() -> new RuntimeException("Class not found: " + request.getClassId()));
+        ClassItem classItem = ownClass(request.getClassId());
 
         Course course = null;
         if (request.getCourseId() != null && !request.getCourseId().isBlank()) {
-            course = courseRepository.findById(request.getCourseId()).orElse(null);
+            course = visibleCourse(request.getCourseId());
         }
 
         ScheduleItem item = ScheduleItem.builder()
@@ -66,14 +74,12 @@ public class ScheduleService {
     @Transactional
     public ScheduleItem update(String id, ScheduleItemRequest request) {
         ScheduleItem item = findById(id);
+        schoolContextService.assertEditable(schoolOf(item), NOT_FOUND);
 
-        ClassItem classItem = classItemRepository.findById(request.getClassId())
-                .orElseThrow(() -> new RuntimeException("Class not found: " + request.getClassId()));
-        item.setClassItem(classItem);
+        item.setClassItem(ownClass(request.getClassId()));
 
         if (request.getCourseId() != null && !request.getCourseId().isBlank()) {
-            Course course = courseRepository.findById(request.getCourseId()).orElse(null);
-            item.setCourse(course);
+            item.setCourse(visibleCourse(request.getCourseId()));
         } else {
             item.setCourse(null);
         }
@@ -89,7 +95,32 @@ public class ScheduleService {
 
     @Transactional
     public void delete(String id) {
+        schoolContextService.assertEditable(schoolOf(findById(id)), NOT_FOUND);
         scheduleItemRepository.deleteById(id);
+    }
+
+    private static String schoolOf(ScheduleItem item) {
+        return item.getClassItem() != null ? item.getClassItem().getSchoolId() : null;
+    }
+
+    private List<ScheduleItem> visibleOnly(List<ScheduleItem> items) {
+        return items.stream()
+                .filter(item -> schoolContextService.isVisible(schoolOf(item)))
+                .toList();
+    }
+
+    /** Slots can only be put on a class of the user's own school. */
+    private ClassItem ownClass(String classId) {
+        ClassItem classItem = classItemRepository.findById(classId)
+                .orElseThrow(() -> new RuntimeException("Class not found: " + classId));
+        schoolContextService.assertEditable(classItem.getSchoolId(), CLASS_NOT_FOUND);
+        return classItem;
+    }
+
+    private Course visibleCourse(String courseId) {
+        return courseRepository.findById(courseId)
+                .filter(course -> schoolContextService.isVisible(course.getSchoolId()))
+                .orElse(null);
     }
 
     private Teacher resolveTeacher(String teacherId) {

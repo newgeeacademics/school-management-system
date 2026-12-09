@@ -4,17 +4,21 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 
 import type { Room } from './dashboardTypes';
 import { RoomCreateWizard, type RoomCreatePayload } from './RoomCreateWizard';
+import { EntityDeleteButton } from '@/components/dashboard/EntityCrudActions';
 
 type RoomsSectionProps = {
   rooms: Room[];
   onCreateRoom: (payload: RoomCreatePayload) => Promise<void>;
   roomTypeOptions: string[];
+  /** Admins only: shows a delete button on each room. */
+  onDeleteRoom?: (id: string) => void | Promise<void>;
 };
 
 export const RoomsSection: React.FC<RoomsSectionProps> = ({
   rooms,
   onCreateRoom,
   roomTypeOptions,
+  onDeleteRoom,
 }) => {
   return (
     <section className='space-y-5'>
@@ -48,6 +52,14 @@ export const RoomsSection: React.FC<RoomsSectionProps> = ({
                       Capacité : {room.capacity} personnes
                     </p>
                   )}
+                  {onDeleteRoom ? (
+                    <div className='mt-2'>
+                      <EntityDeleteButton
+                        confirmMessage={`Supprimer la salle « ${room.name} » ?`}
+                        onDelete={() => onDeleteRoom(room.id)}
+                      />
+                    </div>
+                  ) : null}
                 </div>
               ))}
             </div>

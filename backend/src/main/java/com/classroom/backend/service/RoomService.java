@@ -13,20 +13,27 @@ import java.util.List;
 @RequiredArgsConstructor
 public class RoomService {
 
+    private static final String NOT_FOUND = "Salle introuvable.";
+
     private final RoomRepository roomRepository;
+    private final SchoolContextService schoolContextService;
 
     public List<Room> findAll() {
-        return roomRepository.findAll();
+        return schoolContextService.ownOrShared(
+                roomRepository::findBySchoolIdOrSchoolIdIsNull, roomRepository::findAll);
     }
 
     public Room findById(String id) {
-        return roomRepository.findById(id)
+        Room item = roomRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Room not found: " + id));
+        schoolContextService.assertVisible(item.getSchoolId(), NOT_FOUND);
+        return item;
     }
 
     @Transactional
     public Room create(RoomRequest request) {
         Room room = Room.builder()
+                .schoolId(schoolContextService.requireUserSchoolId())
                 .name(request.getName())
                 .type(request.getType())
                 .capacity(request.getCapacity())
@@ -37,6 +44,7 @@ public class RoomService {
     @Transactional
     public Room update(String id, RoomRequest request) {
         Room room = findById(id);
+        schoolContextService.assertEditable(room.getSchoolId(), NOT_FOUND);
         room.setName(request.getName());
         room.setType(request.getType());
         room.setCapacity(request.getCapacity());
@@ -45,6 +53,7 @@ public class RoomService {
 
     @Transactional
     public void delete(String id) {
+        schoolContextService.assertEditable(findById(id).getSchoolId(), NOT_FOUND);
         roomRepository.deleteById(id);
     }
 }

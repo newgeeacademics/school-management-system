@@ -11,4 +11,5 @@ import java.util.List;
 public interface CalendarEventRepository extends JpaRepository<CalendarEvent, String> {
     List<CalendarEvent> findByType(EventType type);
     List<CalendarEvent> findByDate(String date);
+    List<CalendarEvent> findBySchoolIdOrSchoolIdIsNull(String schoolId);
 }

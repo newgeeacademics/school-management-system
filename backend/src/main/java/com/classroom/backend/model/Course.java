@@ -21,4 +21,8 @@ public class Course {
 
     @Column(nullable = false)
     private String level;
+
+    /** Owning establishment; null for shared records created before per-school scoping. */
+    @Column(name = "school_id")
+    private String schoolId;
 }

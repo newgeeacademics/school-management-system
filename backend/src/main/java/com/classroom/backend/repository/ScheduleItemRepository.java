@@ -14,4 +14,5 @@ public interface ScheduleItemRepository extends JpaRepository<ScheduleItem, Stri
     List<ScheduleItem> findByTeacherId(String teacherId);
     List<ScheduleItem> findByDay(String day);
     List<ScheduleItem> findByCourseId(String courseId);
+    List<ScheduleItem> findByClassItem_SchoolId(String schoolId);
 }

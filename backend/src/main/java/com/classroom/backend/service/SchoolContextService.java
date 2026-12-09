@@ -3,13 +3,16 @@ package com.classroom.backend.service;
 import com.classroom.backend.model.AppUser;
 import com.classroom.backend.model.enums.UserRole;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Function;
+import java.util.function.Supplier;
 
 @Service
 @RequiredArgsConstructor
@@ -72,6 +75,51 @@ public class SchoolContextService {
                 throw new RuntimeException("Access denied for this school");
             }
         });
+    }
+
+    static final String NO_SCHOOL =
+            "Aucun établissement associé à ce compte. Connectez-vous avec un compte de l'établissement.";
+    static final String SHARED_RECORD =
+            "Cet élément date d'avant la séparation par établissement et est partagé : il ne peut être ni modifié ni supprimé.";
+
+    /**
+     * Records the signed-in user can read: those of their school plus shared legacy ones (no school,
+     * created before per-school scoping). An account without a school sees everything, as for subjects.
+     */
+    public <T> List<T> ownOrShared(Function<String, List<T>> bySchoolOrShared, Supplier<List<T>> all) {
+        return getCurrentUserSchoolId().map(bySchoolOrShared).orElseGet(all);
+    }
+
+    /** Whether the signed-in user may read a record of this school (null = shared legacy record). */
+    public boolean isVisible(String entitySchoolId) {
+        if (entitySchoolId == null || entitySchoolId.isBlank()) {
+            return true;
+        }
+        return getCurrentUserSchoolId().map(entitySchoolId::equals).orElse(true);
+    }
+
+    /** A record of another school reads as missing, so ids from elsewhere reveal nothing. */
+    public void assertVisible(String entitySchoolId, String notFoundMessage) {
+        if (!isVisible(entitySchoolId)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, notFoundMessage);
+        }
+    }
+
+    /** School of the signed-in user, required to create records. */
+    public String requireUserSchoolId() {
+        return getCurrentUserSchoolId()
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN, NO_SCHOOL));
+    }
+
+    /** Only records of the user's own school can be changed; shared legacy ones are read-only. */
+    public void assertEditable(String entitySchoolId, String notFoundMessage) {
+        String schoolId = requireUserSchoolId();
+        if (entitySchoolId == null || entitySchoolId.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, SHARED_RECORD);
+        }
+        if (!entitySchoolId.equals(schoolId)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, notFoundMessage);
+        }
     }
 
     /** Ensures two records belong to the same establishment (and to the logged-in admin's school). */
